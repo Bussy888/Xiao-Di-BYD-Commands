@@ -1,0 +1,101 @@
+# Xiao-Di-BYD-Commands
+
+### Xiao Di · Tu copiloto en mandarín
+
+PWA mobile-first independiente para practicar y reproducir comandos de voz de BYD con DiLink en chino. React, Vite, Tailwind CSS y lucide-react. Sin backend ni claves de API.
+
+## Iniciar
+
+Requiere Node.js 22 y npm. Las dependencias ya están instaladas en este workspace.
+
+```powershell
+cd C:\Users\enchu\Desktop\IDEAS\byd-xiao-di
+npm install
+npm run dev
+```
+
+Abre la URL que muestra Vite. Para la versión instalable y la caché sin conexión:
+
+```powershell
+npm run build
+npm run preview
+```
+
+El directorio `dist/` se puede publicar en cualquier hosting estático con HTTPS, incluso en un subdirectorio. `base: './'` y las rutas del manifest/service worker son relativas. La configuración usa el cargador `runner` y un resolvedor de dependencias de desarrollo a través de Node (`scripts/workspace-deps.js`) para funcionar con las restricciones del workspace de Windows.
+
+## Funciones
+
+- Catálogo completo de **66 comandos** en siete categorías, con caracteres chinos, pinyin con tonos, aproximación fonética española y sinónimos.
+- Búsqueda instantánea en español, chino, pinyin y etiquetas; ignora tildes.
+- Iconos específicos para los 66 comandos, con indicadores para abrir/cerrar, encender/apagar y subir/bajar.
+- **Vista rápida**: muestra solo el icono, la acción en español y el botón para reproducir. Se puede alternar con la vista completa, funciona en el catálogo, favoritos y modo conducción, y recuerda la preferencia en este dispositivo. Para editar favoritos, vuelve a la vista completa.
+- Cuatro perfiles: **Yuan Up, Dolphin Fashion Edition, Yuan Pro y Dolphin Mini**. Favoritos y equipamiento se guardan por perfil en `localStorage`.
+- Todos los comandos están visibles inicialmente. El propietario puede marcar equipamiento opcional y activar el filtro correspondiente; no se presupone compatibilidad por nombre comercial.
+- Voz `zh-CN`, detección de voces cargadas tardíamente, velocidades 1.0 y 0.75, parada global y animación de la tarjeta activa.
+- Activación opcional `你好，小迪`, seguida de una pausa cancelable de **1200 ms después de terminar el saludo**. Seleccionar otro comando, detener, cambiar controles/perfil o abandonar la pestaña cancela el audio pendiente. El saludo por sí solo no duplica la activación.
+- Modo conducción con favoritos y botones de al menos 78 px. Botones normales de reproducción de al menos 48 px.
+- Instalación Android/iOS: manifest, iconos PNG 192/512, icono maskable, icono Apple y metadatos. Botón de instalación nativo cuando el navegador lo ofrece; instrucciones cuando no está disponible.
+- Service worker de producción: precarga HTML, JS/CSS con hash, manifest e iconos. El catálogo se puede buscar y consultar sin conexión tras la primera carga completa.
+- Sin fuentes externas, imágenes remotas, analítica ni acceso al micrófono. SVG decorativo de vehículo ilustrativo, no una representación exacta de cada modelo.
+
+## Archivos principales
+
+```text
+src/
+  data/commands.js          Catálogo, categorías, modelos, equipamiento y búsqueda
+  hooks/useSpeech.js       Síntesis, cancelación y temporizadores
+  hooks/useStoredState.js  Persistencia tolerante a almacenamiento no disponible
+  components/             Tarjetas, iconos, ilustración y controles de audio
+  App.jsx                 Biblioteca, perfiles, favoritos, conducción y diálogos
+  index.css               Tailwind y diseño adaptable
+public/
+  manifest.json
+  sw.js
+  icon.svg
+  icons/                  PNG instalables
+tests/app.spec.js          Pruebas de navegador
+scripts/create-icons.ps1   Regenera los iconos PNG en Windows
+```
+
+## Verificación
+
+```powershell
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Si Chrome ya está instalado y se quiere usar para las pruebas:
+
+```powershell
+$env:PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe'
+npm run test:e2e
+```
+
+Verificado en este workspace: compilación de producción, **9 pruebas unitarias y 6 pruebas de navegador**. Cubren temporizadores y cancelación del audio, integridad del catálogo, búsqueda, persistencia de favoritos por perfil, equipamiento, modo conducción, vista rápida persistente con iconos y acciones en español, reproducción con voz simulada en vista rápida, dimensiones de iconos, recarga sin conexión y ausencia de desbordamiento horizontal a 320, 390, 768, 1024 y 1440 px. Capturas de referencia: `test-results/desktop.png` y `test-results/mobile.png`.
+
+## Uso en un celular
+
+Publica `dist/` en HTTPS y abre esa dirección desde el teléfono. Instala desde Chrome en Android o Compartir → Añadir a pantalla de inicio en Safari/iOS. `localhost` funciona como contexto seguro en la computadora; una dirección IP local por HTTP no habilita necesariamente el service worker o la instalación en el celular.
+
+Descarga una voz **chino, China continental (`zh-CN`)** desde los ajustes del sistema. La app muestra instrucciones si no detecta esa voz. Las voces locales pueden funcionar sin internet; las voces remotas dependen de la red. La reproducción real y la aceptación por el vehículo requieren una prueba física con el teléfono y la unidad DiLink del usuario; las pruebas automáticas simulan la voz y no certifican esa integración.
+
+La app reproduce frases por el altavoz del teléfono: no se conecta al auto, no recibe confirmación de ejecución y no incorpora reconocimiento de voz. Comprueba el volumen y la salida Bluetooth. Configura los favoritos y utiliza la pantalla con el vehículo detenido.
+
+## Compatibilidad y referencias
+
+El texto y las aproximaciones fonéticas de los 66 comandos corresponden al catálogo solicitado. La fonética española es orientativa; no representa con precisión los tonos del mandarín.
+
+Los nombres comerciales y las funciones varían por mercado, año, firmware y equipamiento. Los perfiles no certifican soporte de cada comando, y no ocultan de manera automática funciones basándose en un modelo. Los manuales de exportación no confirman el comportamiento de una unidad China.
+
+- [Manual oficial BYD Yuan Pro, Colombia](https://www.byd.com/content/dam/byd-site/co/support/new-owners-manual/YUANPRO-MANUAL-DE-USUARIO-CO.pdf).
+- [Presentación oficial Dolphin Mini, Chile](https://www.byd.com/us/news-list/BYD-Debuts-the-DOLPHIN-MINI-in-Chile), que describe un asistente de exportación con activación “Hi, BYD”.
+
+Guía independiente, sin afiliación con BYD.
+
+## Mantenimiento
+
+Incrementa la versión `CACHE` de `public/sw.js` cuando publiques cambios. El nuevo worker espera a que se cierren las pestañas antiguas, y al activarse elimina solo cachés con prefijo `xiaodi-` de versiones anteriores. El usuario conserva favoritos/equipamiento al actualizar.
+
+La instalación inicial de npm informó **5 avisos de vulnerabilidad (1 moderado, 2 altos y 2 críticos)**. Se intentó consultar el detalle y actualizar las herramientas, pero las restricciones de red del entorno impidieron consultar el registro de npm. No se ha podido atribuir ni resolver esos avisos. Antes de publicar, ejecuta `npm audit` en un entorno con acceso al registro y actualiza las dependencias afectadas; vuelve a ejecutar las pruebas. La compilación estática no ejecuta Vite ni Vitest en el servidor de producción.
