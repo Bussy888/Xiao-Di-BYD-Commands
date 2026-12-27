@@ -1,0 +1,21 @@
+.library-settings { display: flex; align-items: center; gap: 14px; }
+.voice-summary { display: flex; flex-direction: column; gap: 7px; padding: 15px; margin: 20px 0; border-radius: 9px; border: 1px solid #285166; background: #112b39; }
+.voice-summary strong { color: #a5edf8; font-size: 13px; font-weight: 600; }
+.voice-summary > span { color: #87a9bf; font-size: 11px; }
+.voice-selector { display: flex; flex-direction: column; gap: 10px; color: #c9deed; font-size: 12px; }
+.voice-selector select { width: 100%; min-width: 0; max-width: 100%; min-height: 48px; padding: 10px; color: #d7eaf5; background: #101f30; border: 1px solid #38516a; border-radius: 7px; font-size: 12px; }
+.modal p.voice-selection-note, .modal p.voice-test-phrase { font-size: 11px; overflow-wrap: anywhere; }
+.voice-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 10px; }
+.voice-actions > button { flex: 1; min-height: 48px; padding: 10px; border: 1px solid #316679; border-radius: 7px; background: #133646; color: #9fe8f3; font-size: 12px; white-space: nowrap; }
+.voice-actions > button:hover { background: #1b4c60; border-color: #52b5cb; }
+.voice-test-phrase > span { color: #d6f4fb; font-size: 16px; }
+.modal p.voice-error { padding: 12px; border-radius: 7px; color: #fda4af; background: #321c2b; border: 1px solid #6d384c; }
+.modal p.voice-result { padding: 12px; border-radius: 7px; color: #a5decf; background: #132f2d; border: 1px solid #2e5952; }
+.detected-voices { border: 1px solid #2c4158; border-radius: 8px; margin: 20px 0; padding: 0 13px; }
+.detected-voices summary { cursor: pointer; padding: 14px 0; color: #a3c2d7; font-size: 12px; line-height: 1.7; }
+.detected-voices ul { list-style: none; padding: 0; margin: 0; max-height: 230px; overflow-y: auto; }
+.detected-voices li { display: flex; flex-direction: column; gap: 5px; padding: 12px 0; border-top: 1px solid #22384c; overflow-wrap: anywhere; }
+.detected-voices li > strong { font-size: 12px; font-weight: 500; color: #c4dae9; }
+.detected-voices li > span { font-size: 11px; color: #7c9bb4; }
+@media (max-width: 760px) { .library-settings { gap: 0; } }
+@media (max-width: 360px) { .library-top .tabs { gap: 11px; } .library-top .tabs > button { font-size: 11px; gap: 5px; } .library-top .equipment-button { width: 36px; } }

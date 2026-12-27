@@ -88,6 +88,55 @@ test('quick view keeps icons and Spanish actions, persists and works with favori
   await expect(page.locator('.star-button')).toHaveCount(1);
 });
 
+test('Android locale variants are detected and voice selection persists', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__utterances = [];
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => [
+        { name: 'Google mandarín', lang: 'zh_CN_#Hans', localService: true, voiceURI: 'mandarin' },
+        { name: 'Español', lang: 'es-ES', localService: true, voiceURI: 'spanish' },
+      ],
+      addEventListener() {}, removeEventListener() {}, cancel() {},
+      speak(utterance) { window.__utterances.push(utterance); },
+    } });
+  });
+  await page.goto('/');
+  await expect(page.locator('.voice-notice')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Configurar voz', exact: true }).click();
+  await expect(page.getByText('Voz de mandarín detectada', { exact: true })).toBeVisible();
+  await page.getByLabel('Voz para los comandos').selectOption('mandarin|zh_CN_#Hans');
+  await page.getByRole('button', { name: 'Probar voz', exact: true }).click();
+  expect(await page.evaluate(() => window.__utterances[0].voice.lang)).toBe('zh_CN_#Hans');
+  await page.evaluate(() => window.__utterances[0].onend());
+  await expect(page.getByText(/El motor terminó la reproducción/)).toBeVisible();
+  await page.getByText(/Ver voces que informa el navegador/).click();
+  await expect(page.locator('.detected-voices li')).toHaveCount(2);
+  await page.reload();
+  await page.getByRole('button', { name: 'Configurar voz', exact: true }).click();
+  await expect(page.getByLabel('Voz para los comandos')).toHaveValue('mandarin|zh_CN_#Hans');
+});
+
+test('an empty browser voice list does not block the zh-CN test and reports actual errors', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__utterances = [];
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => [], addEventListener() {}, removeEventListener() {}, cancel() {},
+      speak(utterance) { window.__utterances.push(utterance); },
+    } });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Revisar voz', exact: true }).click();
+  await page.getByLabel('Voz para los comandos').selectOption('system');
+  await page.getByRole('button', { name: 'Probar voz', exact: true }).click();
+  expect(await page.evaluate(() => window.__utterances[0].lang)).toBe('zh-CN');
+  expect(await page.evaluate(() => window.__utterances[0].voice === undefined)).toBe(true);
+  await page.evaluate(() => window.__utterances[0].onerror({ error: 'language-unavailable' }));
+  await expect(page.locator('.voice-error')).toContainText('El motor no pudo usar mandarín');
+  await expect(page.locator('.voice-result')).toHaveCount(0);
+});
+
 test('PWA shell and catalog load offline after installation', async ({ page, context }) => {
   await page.goto('/');
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });

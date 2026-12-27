@@ -31,7 +31,8 @@ El directorio `dist/` se puede publicar en cualquier hosting estático con HTTPS
 - **Vista rápida**: muestra solo el icono, la acción en español y el botón para reproducir. Se puede alternar con la vista completa, funciona en el catálogo, favoritos y modo conducción, y recuerda la preferencia en este dispositivo. Para editar favoritos, vuelve a la vista completa.
 - Cuatro perfiles: **Yuan Up, Dolphin Fashion Edition, Yuan Pro y Dolphin Mini**. Favoritos y equipamiento se guardan por perfil en `localStorage`.
 - Todos los comandos están visibles inicialmente. El propietario puede marcar equipamiento opcional y activar el filtro correspondiente; no se presupone compatibilidad por nombre comercial.
-- Voz `zh-CN`, detección de voces cargadas tardíamente, velocidades 1.0 y 0.75, parada global y animación de la tarjeta activa.
+- Voz solicitada en `zh-CN`, detección de variantes Android como `zh_CN_#Hans`, `zh-Hans-CN` y `cmn-Hans-CN`, velocidades 1.0 y 0.75, parada global y animación de la tarjeta activa.
+- **Voz y diagnóstico**: vuelve a detectar al regresar de Ajustes, permite seleccionar una voz o dejar que el sistema elija mandarín, ofrece una prueba y muestra la lista que informa el navegador. Una lista vacía no bloquea el audio ni se interpreta como prueba de que falte instalar el paquete.
 - Activación opcional `你好，小迪`, seguida de una pausa cancelable de **1200 ms después de terminar el saludo**. Seleccionar otro comando, detener, cambiar controles/perfil o abandonar la pestaña cancela el audio pendiente. El saludo por sí solo no duplica la activación.
 - Modo conducción con favoritos y botones de al menos 78 px. Botones normales de reproducción de al menos 48 px.
 - Instalación Android/iOS: manifest, iconos PNG 192/512, icono maskable, icono Apple y metadatos. Botón de instalación nativo cuando el navegador lo ofrece; instrucciones cuando no está disponible.
@@ -73,13 +74,17 @@ $env:PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH='C:\Program Files\Google\Chrome\Applica
 npm run test:e2e
 ```
 
-Verificado en este workspace: compilación de producción, **9 pruebas unitarias y 6 pruebas de navegador**. Cubren temporizadores y cancelación del audio, integridad del catálogo, búsqueda, persistencia de favoritos por perfil, equipamiento, modo conducción, vista rápida persistente con iconos y acciones en español, reproducción con voz simulada en vista rápida, dimensiones de iconos, recarga sin conexión y ausencia de desbordamiento horizontal a 320, 390, 768, 1024 y 1440 px. Capturas de referencia: `test-results/desktop.png` y `test-results/mobile.png`.
+Verificado en este workspace: compilación de producción, **25 pruebas unitarias y 8 pruebas de navegador**. Cubren temporizadores y cancelación del audio, integridad del catálogo, búsqueda, persistencia de favoritos por perfil, equipamiento, modo conducción, vista rápida persistente, reproducción con voz simulada, variantes de idioma Android, carga tardía sin evento, selección persistente de voz, prueba con lista vacía y errores del motor, dimensiones de iconos, recarga sin conexión y ausencia de desbordamiento horizontal a 320, 390, 768, 1024 y 1440 px. Capturas de referencia: `test-results/desktop.png` y `test-results/mobile.png`.
 
 ## Uso en un celular
 
 Publica `dist/` en HTTPS y abre esa dirección desde el teléfono. Instala desde Chrome en Android o Compartir → Añadir a pantalla de inicio en Safari/iOS. `localhost` funciona como contexto seguro en la computadora; una dirección IP local por HTTP no habilita necesariamente el service worker o la instalación en el celular.
 
-Descarga una voz **chino, China continental (`zh-CN`)** desde los ajustes del sistema. La app muestra instrucciones si no detecta esa voz. Las voces locales pueden funcionar sin internet; las voces remotas dependen de la red. La reproducción real y la aceptación por el vehículo requieren una prueba física con el teléfono y la unidad DiLink del usuario; las pruebas automáticas simulan la voz y no certifican esa integración.
+Descarga una voz **chino, China continental (`zh-CN`)** desde los ajustes del motor de texto a voz que tengas seleccionado. Si el aviso sigue apareciendo, abre **Voz** (icono de auriculares junto al equipamiento) o **Revisar voz**, toca **Volver a detectar** y **Probar voz**. Puedes seleccionar **Dejar que el teléfono elija (mandarín)** para solicitar `zh-CN` sin fijar una voz de la lista. El aviso no demuestra que el paquete esté ausente: la lista del navegador puede estar incompleta o no indicar qué voces están descargadas. Las voces locales pueden funcionar sin internet; las remotas dependen de la red. La reproducción real y la aceptación por el vehículo requieren una prueba física; las pruebas automáticas simulan la voz y no certifican esa integración.
+
+La prueba informa los errores del motor. Si termina, pide comprobar el sonido: la app no puede verificar que se haya escuchado mandarín por el altavoz. La selección automática prioriza voces de China continental y no sustituye una voz de Hong Kong o cantonés.
+
+Referencias de la implementación de voz: [MDN: getVoices](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis/getVoices), [MDN: selección de voz por idioma cuando voice no está fijada](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisUtterance/voice) y [variaciones de Web Speech en Android documentadas por Readium](https://readium.org/speech/docs/WebSpeech.html).
 
 La app reproduce frases por el altavoz del teléfono: no se conecta al auto, no recibe confirmación de ejecución y no incorpora reconocimiento de voz. Comprueba el volumen y la salida Bluetooth. Configura los favoritos y utiliza la pantalla con el vehículo detenido.
 

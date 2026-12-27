@@ -1,18 +1,52 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useStoredState } from './useStoredState';
+import { chooseMandarinVoice, mandarinScore } from './speechVoices';
+
+const speechErrors = {
+  'language-unavailable': 'El motor no pudo usar mandarín. Revisa que la voz china esté descargada en el motor de texto a voz seleccionado.',
+  'voice-unavailable': 'La voz seleccionada ya no está disponible. Prueba Selección automática o Dejar que el teléfono elija.',
+  'not-allowed': 'El navegador bloqueó el audio. Abre la página directamente en Chrome y toca de nuevo Reproducir.',
+  network: 'El motor de voz necesita conexión. Conéctate a internet o usa una voz descargada para uso sin conexión.',
+  'audio-busy': 'La salida de audio está ocupada. Cierra otras reproducciones y vuelve a probar.',
+};
 
 export function useSpeech() {
   const supported = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   const [voices, setVoices] = useState([]);
+  const [checkingVoices, setCheckingVoices] = useState(supported);
+  const [preferredVoiceKey, setPreferredVoiceKey] = useStoredState('xiaodi-voice', '', v => typeof v === 'string');
   const [speakingId, setSpeakingId] = useState(null);
   const [phase, setPhase] = useState('idle');
   const [rate, setRate] = useState(1);
   const [prependActivation, setPrependActivation] = useState(false);
   const [error, setError] = useState('');
+  const [playbackResult, setPlaybackResult] = useState('');
   const timer = useRef(null);
+  const voiceTimers = useRef([]);
   const generation = useRef(0);
   const utteranceRef = useRef(null);
-  const chineseVoices = voices.filter(v => /^zh[-_]CN$/i.test(v.lang));
-  const voice = chineseVoices.find(v => v.localService) || chineseVoices[0];
+  const mandarinVoices = voices.filter(v => mandarinScore(v) > 0);
+  const voice = chooseMandarinVoice(voices, preferredVoiceKey);
+
+  const readVoices = useCallback(() => {
+    if (!supported) return [];
+    const available = Array.from(window.speechSynthesis.getVoices());
+    setVoices(available);
+    if (available.some(v => mandarinScore(v) > 0)) setCheckingVoices(false);
+    return available;
+  }, [supported]);
+
+  const refreshVoices = useCallback(() => {
+    voiceTimers.current.forEach(clearTimeout);
+    if (!supported) return;
+    setCheckingVoices(true);
+    readVoices();
+    // Some engines populate the list late without dispatching voiceschanged.
+    voiceTimers.current = [250, 1000, 2500, 5000].map(delay => setTimeout(() => {
+      readVoices();
+      if (delay === 5000) setCheckingVoices(false);
+    }, delay));
+  }, [supported, readVoices]);
 
   const stop = useCallback(() => {
     generation.current += 1;
@@ -27,29 +61,31 @@ export function useSpeech() {
   useEffect(() => {
     if (!supported) return;
     const synth = window.speechSynthesis;
-    const update = () => setVoices(synth.getVoices());
-    update();
-    synth.addEventListener('voiceschanged', update);
-    const retry = setTimeout(update, 1500);
-    const onVisibility = () => { if (document.hidden) stop(); };
+    refreshVoices();
+    synth.addEventListener('voiceschanged', readVoices);
+    const onVisibility = () => { if (document.hidden) stop(); else refreshVoices(); };
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', refreshVoices);
     return () => {
-      clearTimeout(retry);
-      synth.removeEventListener('voiceschanged', update);
+      voiceTimers.current.forEach(clearTimeout);
+      synth.removeEventListener('voiceschanged', readVoices);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', refreshVoices);
       generation.current += 1;
       clearTimeout(timer.current);
       synth.cancel();
     };
-  }, [supported, stop]);
+  }, [supported, stop, readVoices, refreshVoices]);
 
   const speak = useCallback((command) => {
     const wasActive = speakingId === command.id;
     stop();
     setError('');
+    setPlaybackResult('');
     if (wasActive) return;
     if (!supported) { setError('Este navegador no admite síntesis de voz. Prueba Chrome o Safari.'); return; }
-    if (!voice) { setError('Instala una voz de chino mandarín (China continental) para escuchar los comandos.'); return; }
+    // Re-read during the tap instead of relying on a possibly stale list.
+    const selectedVoice = chooseMandarinVoice(readVoices(), preferredVoiceKey);
     const token = generation.current;
     setSpeakingId(command.id);
     const say = (text, stage, onEnd) => {
@@ -57,25 +93,39 @@ export function useSpeech() {
       setPhase(stage);
       const utterance = new window.SpeechSynthesisUtterance(text);
       utterance.lang = 'zh-CN';
-      utterance.voice = voice;
+      // An empty browser list does not prove the requested voice is absent.
+      // Leaving voice unset asks the system to select one for utterance.lang.
+      if (selectedVoice) utterance.voice = selectedVoice;
       utterance.rate = rate;
       utteranceRef.current = utterance;
       utterance.onend = () => { if (generation.current === token) onEnd(); };
       utterance.onerror = (event) => {
         if (generation.current !== token) return;
-        if (event.error !== 'canceled' && event.error !== 'interrupted') setError('No se pudo reproducir la voz. Comprueba el paquete de voz y vuelve a intentarlo.');
+        if (event.error !== 'canceled' && event.error !== 'interrupted') {
+          setError(speechErrors[event.error] || `El motor no pudo reproducir el audio (${event.error || 'sin detalle'}). Revisa el volumen multimedia y la configuración de texto a voz.`);
+        }
         stop();
       };
       window.speechSynthesis.speak(utterance);
     };
-    const commandSpeech = () => say(command.chinese, 'command', () => { setSpeakingId(null); setPhase('idle'); utteranceRef.current = null; });
+    const commandSpeech = () => say(command.chinese, 'command', () => {
+      setSpeakingId(null);
+      setPhase('idle');
+      utteranceRef.current = null;
+      setPlaybackResult('El motor terminó la reproducción. Comprueba que escuchaste mandarín; si no oíste audio, revisa el volumen multimedia y la salida Bluetooth.');
+    });
     if (prependActivation && command.id !== 'system-1') {
       say('你好，小迪', 'activation', () => {
         setPhase('waiting');
         timer.current = setTimeout(commandSpeech, 1200);
       });
     } else commandSpeech();
-  }, [speakingId, stop, supported, voice, rate, prependActivation]);
+  }, [speakingId, stop, supported, readVoices, preferredVoiceKey, rate, prependActivation]);
 
-  return { speak, stop, speakingId, phase, rate, setRate, prependActivation, setPrependActivation, supported, hasChineseVoice: !!voice, voiceName: voice?.name, localVoice: voice?.localService, error };
+  return {
+    speak, stop, speakingId, phase, rate, setRate, prependActivation, setPrependActivation,
+    supported, hasChineseVoice: mandarinVoices.length > 0, voiceName: voice?.name,
+    localVoice: voice?.localService, error, playbackResult, checkingVoices, refreshVoices,
+    detectedVoices: voices, mandarinVoices, preferredVoiceKey, setPreferredVoiceKey,
+  };
 }
