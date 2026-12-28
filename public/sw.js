@@ -1,4 +1,4 @@
-const CACHE = 'xiaodi-v4';
+const CACHE = 'xiaodi-v5';
 const ROOT = new URL('./', self.location.href).href;
 const SHELL = ['index.html', 'manifest.json', 'icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 self.addEventListener('install', event => {

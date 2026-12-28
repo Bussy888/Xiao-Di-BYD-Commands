@@ -18,6 +18,51 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('speech lifecycle', () => {
+  it('practices with slow speech and a learner pause after every repetition without waking Xiao Di', () => {
+    const { result } = renderHook(useSpeech);
+    act(() => result.current.setPrependActivation(true));
+    act(() => result.current.speak(command, { practice: true, repetitions: 2, pauseSeconds: 3 }));
+    expect(utterances[0]).toMatchObject({ text: command.chinese, rate: .75 });
+    expect(result.current.practiceProgress).toEqual({ current: 1, total: 2 });
+    act(() => utterances[0].onend());
+    expect(result.current.phase).toBe('practice-waiting');
+    act(() => vi.advanceTimersByTime(2999));
+    expect(utterances).toHaveLength(1);
+    act(() => vi.advanceTimersByTime(1));
+    expect(utterances).toHaveLength(2);
+    expect(result.current.practiceProgress.current).toBe(2);
+    act(() => utterances[1].onend());
+    expect(result.current.practiceFinished).toBe(false);
+    act(() => vi.advanceTimersByTime(3000));
+    expect(result.current.practiceFinished).toBe(true);
+    expect(result.current.speakingId).toBeNull();
+  });
+  it('cancels a practice pause when stopped and ignores its stale callback', () => {
+    const { result } = renderHook(useSpeech);
+    act(() => result.current.speak(command, { practice: true, repetitions: 3, pauseSeconds: 3 }));
+    const stale = utterances[0];
+    act(() => stale.onend());
+    act(() => result.current.stop());
+    act(() => vi.advanceTimersByTime(10000));
+    act(() => stale.onend());
+    expect(utterances).toHaveLength(1);
+    expect(result.current.practiceProgress).toBeNull();
+    expect(result.current.practiceFinished).toBe(false);
+  });
+  it('changing commands or unmounting cannot restart a pending practice repetition', () => {
+    const { result, unmount } = renderHook(useSpeech);
+    act(() => result.current.speak(command, { practice: true, repetitions: 3, pauseSeconds: 3 }));
+    act(() => utterances[0].onend());
+    act(() => result.current.speak({ id: 'other', chinese: '关闭空调' }));
+    act(() => vi.advanceTimersByTime(5000));
+    expect(utterances).toHaveLength(2);
+    expect(result.current.speakingId).toBe('other');
+    act(() => result.current.speak(command, { practice: true, repetitions: 3 }));
+    act(() => utterances[2].onend());
+    unmount();
+    act(() => vi.advanceTimersByTime(10000));
+    expect(utterances).toHaveLength(3);
+  });
   it('uses zh-CN and the selected slow rate', () => {
     const { result } = renderHook(useSpeech);
     act(() => result.current.setRate(.75));

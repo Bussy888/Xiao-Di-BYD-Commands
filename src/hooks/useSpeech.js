@@ -17,10 +17,12 @@ export function useSpeech() {
   const [preferredVoiceKey, setPreferredVoiceKey] = useStoredState('xiaodi-voice', '', v => typeof v === 'string');
   const [speakingId, setSpeakingId] = useState(null);
   const [phase, setPhase] = useState('idle');
-  const [rate, setRate] = useState(1);
-  const [prependActivation, setPrependActivation] = useState(false);
+  const [rate, setRate] = useStoredState('xiaodi-rate', 1, value => [1, .75].includes(value));
+  const [prependActivation, setPrependActivation] = useStoredState('xiaodi-activation', false, value => typeof value === 'boolean');
   const [error, setError] = useState('');
   const [playbackResult, setPlaybackResult] = useState('');
+  const [practiceProgress, setPracticeProgress] = useState(null);
+  const [practiceFinished, setPracticeFinished] = useState(false);
   const timer = useRef(null);
   const voiceTimers = useRef([]);
   const generation = useRef(0);
@@ -56,6 +58,8 @@ export function useSpeech() {
     utteranceRef.current = null;
     setSpeakingId(null);
     setPhase('idle');
+    setPracticeProgress(null);
+    setPracticeFinished(false);
   }, [supported]);
 
   useEffect(() => {
@@ -77,12 +81,12 @@ export function useSpeech() {
     };
   }, [supported, stop, readVoices, refreshVoices]);
 
-  const speak = useCallback((command) => {
+  const speak = useCallback((command, options = {}) => {
     const wasActive = speakingId === command.id;
     stop();
     setError('');
     setPlaybackResult('');
-    if (wasActive) return;
+    if (wasActive && !options.restart) return;
     if (!supported) { setError('Este navegador no admite síntesis de voz. Prueba Chrome o Safari.'); return; }
     // Re-read during the tap instead of relying on a possibly stale list.
     const selectedVoice = chooseMandarinVoice(readVoices(), preferredVoiceKey);
@@ -96,7 +100,7 @@ export function useSpeech() {
       // An empty browser list does not prove the requested voice is absent.
       // Leaving voice unset asks the system to select one for utterance.lang.
       if (selectedVoice) utterance.voice = selectedVoice;
-      utterance.rate = rate;
+      utterance.rate = options.practice ? (options.rate === 1 ? 1 : .75) : rate;
       utteranceRef.current = utterance;
       utterance.onend = () => { if (generation.current === token) onEnd(); };
       utterance.onerror = (event) => {
@@ -108,13 +112,32 @@ export function useSpeech() {
       };
       window.speechSynthesis.speak(utterance);
     };
-    const commandSpeech = () => say(command.chinese, 'command', () => {
+    const finish = () => {
       setSpeakingId(null);
       setPhase('idle');
       utteranceRef.current = null;
       setPlaybackResult('El motor terminó la reproducción. Comprueba que escuchaste mandarín; si no oíste audio, revisa el volumen multimedia y la salida Bluetooth.');
-    });
-    if (prependActivation && command.id !== 'system-1') {
+      if (options.practice) setPracticeFinished(true);
+    };
+    const commandSpeech = () => say(command.chinese, 'command', finish);
+    if (options.practice) {
+      // Practice deliberately omits the wake phrase and gives the learner a turn
+      // after every repetition, including the last one. stop() cancels the pause.
+      const total = [1, 2, 3].includes(options.repetitions) ? options.repetitions : 2;
+      const pause = [3, 5, 8].includes(options.pauseSeconds) ? options.pauseSeconds : 5;
+      const repeat = current => {
+        if (generation.current !== token) return;
+        setPracticeProgress({ current, total });
+        say(command.chinese, 'practice-speaking', () => {
+          setPhase('practice-waiting');
+          timer.current = setTimeout(() => {
+            if (generation.current !== token) return;
+            if (current < total) repeat(current + 1); else finish();
+          }, pause * 1000);
+        });
+      };
+      repeat(1);
+    } else if (prependActivation && command.id !== 'system-1') {
       say('你好，小迪', 'activation', () => {
         setPhase('waiting');
         timer.current = setTimeout(commandSpeech, 1200);
@@ -127,5 +150,6 @@ export function useSpeech() {
     supported, hasChineseVoice: mandarinVoices.length > 0, voiceName: voice?.name,
     localVoice: voice?.localService, error, playbackResult, checkingVoices, refreshVoices,
     detectedVoices: voices, mandarinVoices, preferredVoiceKey, setPreferredVoiceKey,
+    practiceProgress, practiceFinished,
   };
 }

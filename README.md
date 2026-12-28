@@ -29,6 +29,13 @@ El directorio `dist/` se puede publicar en cualquier hosting estático con HTTPS
 - Búsqueda instantánea en español, chino, pinyin y etiquetas; ignora tildes.
 - Iconos específicos para los 66 comandos, con indicadores para abrir/cerrar, encender/apagar y subir/bajar.
 - **Vista rápida**: muestra solo el icono, la acción en español y el botón para reproducir. Se puede alternar con la vista completa, funciona en el catálogo, favoritos y modo conducción, y recuerda la preferencia en este dispositivo. Para editar favoritos, vuelve a la vista completa.
+- **Navegación para el uso diario**: barra inferior con Comandos, Favoritos, Practicar y Ajustes. La cabecera es compacta y el audio sigue a mano al desplazarse. En Ajustes puedes poner la reproducción a la izquierda (piloto) o a la derecha (copiloto) en la Vista rápida del celular.
+- **Favoritos ordenables**: en Favoritos → Ordenar usa las flechas grandes para moverlos. El orden se guarda por vehículo y se respeta en los accesos grandes.
+- **Pantalla de inicio elegible**: Ajustes → Pantalla de inicio permite abrir en Todos los comandos, Mis favoritos, Vista rápida o Accesos grandes. Se aplica al siguiente arranque; Ir a mi pantalla de inicio permite probarlo al instante.
+- **Respaldo local**: descarga un JSON con los cuatro perfiles, favoritos en su orden, equipamiento, pruebas, temperaturas y preferencias. Restaurar valida el archivo y muestra una vista previa; nada se reemplaza hasta tocar Restaurar esta copia. No necesita una cuenta ni sube el archivo a un servidor.
+- **Resultados personales**: desde la vista completa, toca Sin probar y registra Sí, funcionó / No funcionó, con una nota opcional. Se guarda por vehículo y comando, con fecha. Mis pruebas permite filtrar el catálogo. No se interpreta como compatibilidad certificada ni como confirmación automática del vehículo.
+- **Temperatura ajustable**: el acceso Temperatura permite elegir entre 16 y 30 °C, reproducir la frase y guardarla en favoritos. La selección se recuerda por modelo. Las frases de 20 y 22 grados reutilizan los comandos originales para evitar duplicados. El rango es el de la guía y no certifica los límites del auto.
+- **Práctica de pronunciación**: desde Practicar o Aprender en una tarjeta, elige una frase, 1–3 repeticiones, pausas de 3/5/8 segundos y voz lenta o normal. Escucha y repite sin grabar tu voz. No antepone la activación. Detener, cerrar, cambiar frase/opciones, cambiar comando o abandonar la pestaña cancela las repeticiones pendientes.
 - Cuatro perfiles: **Yuan Up, Dolphin Fashion Edition, Yuan Pro y Dolphin Mini**. Favoritos y equipamiento se guardan por perfil en `localStorage`.
 - Todos los comandos están visibles inicialmente. El propietario puede marcar equipamiento opcional y activar el filtro correspondiente; no se presupone compatibilidad por nombre comercial.
 - Voz solicitada en `zh-CN`, detección de variantes Android como `zh_CN_#Hans`, `zh-Hans-CN` y `cmn-Hans-CN`, velocidades 1.0 y 0.75, parada global y animación de la tarjeta activa.
@@ -46,6 +53,9 @@ src/
   data/commands.js          Catálogo, categorías, modelos, equipamiento y búsqueda
   hooks/useSpeech.js       Síntesis, cancelación y temporizadores
   hooks/useStoredState.js  Persistencia tolerante a almacenamiento no disponible
+  hooks/useLibrary.js      Preferencias y perfiles, favoritos ordenados y resultados
+  data/library.js          Validación de respaldos y acceso a comandos personalizados
+  data/temperature.js      Frases de temperatura y pronunciación
   components/             Tarjetas, iconos, ilustración y controles de audio
   App.jsx                 Biblioteca, perfiles, favoritos, conducción y diálogos
   index.css               Tailwind y diseño adaptable
@@ -55,6 +65,7 @@ public/
   icon.svg
   icons/                  PNG instalables
 tests/app.spec.js          Pruebas de navegador
+tests/daily-use.spec.js    Recorridos de las seis mejoras de uso diario
 scripts/create-icons.ps1   Regenera los iconos PNG en Windows
 ```
 
@@ -74,7 +85,7 @@ $env:PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH='C:\Program Files\Google\Chrome\Applica
 npm run test:e2e
 ```
 
-Verificado en este workspace: compilación de producción, **25 pruebas unitarias y 8 pruebas de navegador**. Cubren temporizadores y cancelación del audio, integridad del catálogo, búsqueda, persistencia de favoritos por perfil, equipamiento, modo conducción, vista rápida persistente, reproducción con voz simulada, variantes de idioma Android, carga tardía sin evento, selección persistente de voz, prueba con lista vacía y errores del motor, dimensiones de iconos, recarga sin conexión y ausencia de desbordamiento horizontal a 320, 390, 768, 1024 y 1440 px. Capturas de referencia: `test-results/desktop.png` y `test-results/mobile.png`.
+Verificación de esta versión: compilación de producción, **42 pruebas unitarias y 14 pruebas de navegador**. Además del catálogo, audio y PWA, cubren orden persistente de favoritos, preferencias de inicio y lado de los botones, temperaturas personalizadas por modelo, resultados personales, descarga y restauración confirmada de un respaldo, rechazo de archivos inválidos, pausas de práctica y cancelación al cerrar o cambiar de comando. Las pruebas de voz usan un motor simulado; se requiere una comprobación física en el teléfono y el vehículo. Se verifica el diseño a 320, 390, 768, 1024 y 1440 px. Capturas en `test-results/` (no incluidas en Git).
 
 ## Uso en un celular
 
