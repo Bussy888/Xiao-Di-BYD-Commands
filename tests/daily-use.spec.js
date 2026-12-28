@@ -42,6 +42,9 @@ test('home preference and reachable playback side persist without losing the ful
   await page.goto('/');
   await addFavorite(page, 'Hola Xiao Di');
   await page.getByRole('button', { name: 'Abrir ajustes', exact: true }).click();
+  const settingsBounds = await page.getByRole('dialog').boundingBox();
+  expect(settingsBounds.y).toBeGreaterThanOrEqual(0);
+  expect(settingsBounds.y + settingsBounds.height).toBeLessThanOrEqual(844);
   await page.getByRole('combobox', { name: 'Pantalla de inicio', exact: true }).selectOption('favorites');
   await page.getByRole('button', { name: /Izquierda/ }).click();
   await page.getByRole('button', { name: 'Listo', exact: true }).click();
@@ -183,5 +186,8 @@ test('practice gives a learner turn, can finish and cancels pending repetition w
   await page.evaluate(() => window.__utterances[2].onend());
   await page.clock.runFor(3000);
   await expect(page.locator('.practice-status')).toContainText('Práctica terminada');
+  const closeBounds = await page.getByRole('button', { name: 'Cerrar', exact: true }).boundingBox();
+  expect(closeBounds.y).toBeGreaterThanOrEqual(0);
+  expect(closeBounds.y + closeBounds.height).toBeLessThanOrEqual(844);
   await page.screenshot({ path: 'test-results/practice-mobile.png' });
 });

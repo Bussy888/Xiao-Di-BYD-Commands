@@ -20,6 +20,8 @@
 .card-tools > .result-fails { color: #f3bb92; border-color: #66503d; }
 .secondary-action { min-height: 46px; padding: 10px 14px; border: 1px solid #31536a; border-radius: 7px; background: #132b3c; color: #acd8e8; font-size: 12px; }
 .secondary-action:hover { border-color: #4cacc1; background: #194354; }
+.modal { position: fixed; inset: 0; margin: auto; height: fit-content; max-width: calc(100% - 28px); overflow-y: auto; overscroll-behavior: contain; }
+.modal-header { position: sticky; top: 0; z-index: 2; background: #0c1625; }
 .modal-primary { min-height: 50px; }
 .modal-header > button { min-width: 44px; min-height: 44px; }
 .field-label { display: flex; flex-direction: column; gap: 10px; color: #c0d4e6; font-size: 12px; margin: 16px 0; }
